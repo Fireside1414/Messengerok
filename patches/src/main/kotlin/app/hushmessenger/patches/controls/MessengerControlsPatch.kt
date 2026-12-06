@@ -265,7 +265,7 @@ internal fun MutableMethod.validateHook(hook: String) {
         TAB_BAR_OVERLAY -> validateTabBarOverlay()
         TAB_BAR_SCROLL_AWAY -> validateTabBarScrollAway()
         TAB_SWIPE -> validateTabSwipe()
-        FLOATING_PILL -> validateFloatingPill()
+        FLOATING_PILL -> if (!floatingPillHooked()) validateFloatingPill()
         AVATAR_SHAPE -> validateAvatarShape()
         STORY_RING -> validateStoryRing()
         QUIET_CALL_RING -> validateQuietCallRing()
@@ -296,7 +296,7 @@ internal fun MutableMethod.validateHook(hook: String) {
         VIEW_ONCE_ANYWHERE -> validateViewOnceAnywhere()
         APPEAR_OFFLINE, AVAILABILITY_SETTING -> validateAppearOffline()
         SPECIAL_CONTACTS -> validateSpecialContacts()
-        MENU_BLUR -> validateMenuBlur()
+        MENU_BLUR -> if (!menuBlurHooked()) validateMenuBlur()
         GALLERY_TEMP_FILE -> validateGalleryTempFile()
         GALLERY_TO_CHAT -> validateGalleryToChat()
         PASTE_PHOTO -> validatePastePhoto()
@@ -1154,6 +1154,11 @@ val invisibleButtonsPatch = controlPatch("invisible_buttons", "Invisible buttons
 val iosBarsPatch = controlPatch("ios_bars", "Translucent chat bars",
     "The chat's top bar and message box go see-through, with the messages scrolling under them and showing through blurred, the way the bars on an iPhone do it. Needs Android 12 or newer.",
     "Theme", IOS_BARS)
+internal const val LIQUID_GLASS = "liquid_glass"
+@Suppress("unused")
+val liquidGlassPatch = controlPatch(LIQUID_GLASS, "Liquid glass",
+    "Gives Messenger an iOS 26 Liquid Glass look on Android 12 and newer: live blurred floating tab bar pill, translucent chat top bar and message box, and floating message menu and sheets, each with specular glass highlights and luminous rims.",
+    "Theme", IOS_BARS, FLOATING_PILL, MENU_BLUR)
 @Suppress("unused")
 val refreshRatePatch = controlPatch("refresh_rate", "Screen refresh rate",
     "Pick the refresh rate Messenger asks your screen for.", "Theme", REFRESH_RATE)

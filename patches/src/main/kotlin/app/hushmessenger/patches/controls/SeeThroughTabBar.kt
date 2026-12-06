@@ -107,12 +107,17 @@ internal fun findFloatingPill(classes: Iterable<ClassDef>): List<Method> {
     return if (found.size == 1) found else emptyList()
 }
 
+/** True when [FLOATING_PILL_CALL] is already installed in this method (shared by See-through tab bar and Liquid glass). */
+internal fun Method.floatingPillHooked(): Boolean =
+    pillCode().any { (it as? ReferenceInstruction)?.reference?.toString() == FLOATING_PILL_CALL }
+
 /** Checks the paint's stock shape before anything is changed, and refuses a shape it doesn't know. */
 internal fun MutableMethod.validateFloatingPill(): List<Int> =
     pillReads() ?: throw PatchException("Messenger controls: the floating tab bar's paint changed in ${hookId()}")
 
 /** Each color goes to SeeThroughTabBar.color the moment it's read back, and the paint goes on with what it answers. */
 internal fun MutableMethod.injectFloatingPill() {
+    if (floatingPillHooked()) return
     val reads = validateFloatingPill()
     val code = implementation!!.instructions.toList()
     // Last first, so the earlier reads keep their indexes.

@@ -99,6 +99,12 @@ private fun menuBlurChanged(method: Method): Nothing =
     throw PatchException("Messenger controls: DialogFragment's onStart or ReactionsBarFragment's onViewCreated in " +
         "${method.hookId()} no longer matches the tested build")
 
+/** True when [MENU_BLUR_CALL] or [MENU_BLUR_IN_CHAT_CALL] is already installed in this method. */
+internal fun Method.menuBlurHooked(): Boolean = implementation?.instructions?.any {
+    val ref = (it as? ReferenceInstruction)?.reference?.toString()
+    ref == MENU_BLUR_CALL || ref == MENU_BLUR_IN_CHAT_CALL
+} == true
+
 internal fun MutableMethod.validateMenuBlur() {
     if (menuBlurSite() == null && !isReactionsBarView()) menuBlurChanged(this)
 }
@@ -108,6 +114,7 @@ internal fun MutableMethod.validateMenuBlur() {
  * The in-chat menu's view goes first thing, before Messenger's own setup, which is left to run as it did.
  */
 internal fun MutableMethod.injectMenuBlur() {
+    if (menuBlurHooked()) return
     val site = menuBlurSite()
     if (site != null) {
         val (at, dialog) = site

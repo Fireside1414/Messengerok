@@ -66,6 +66,11 @@ public final class HostScreens {
             Log.e("HushMessenger", "Can't watch Messenger's screens for buttons", error);
         }
         try {
+            if (app != null && Settings.bundled(bundledControls()).contains(LiquidGlass.KEY)) LiquidGlass.register(app);
+        } catch (RuntimeException | LinkageError error) {
+            Log.e("HushMessenger", "Can't watch Messenger's screens for Liquid glass", error);
+        }
+        try {
             if (app != null) SettingsReopen.watch(app);
         } catch (RuntimeException | LinkageError error) {
             Log.e("HushMessenger", "Can't watch for the first screen after a restart", error);

@@ -2,6 +2,8 @@ package app.hushmessenger.patches.controls
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 /**
  * #162: the chat's top bar and message box go translucent, with the messages running under them and showing through
@@ -15,8 +17,14 @@ internal const val IOS_BARS = "ios_bars"
 internal const val IOS_BARS_CALL =
     "Lapp/hushmessenger/extension/IosBars;->chatShown(Ljava/lang/Object;Landroid/view/View;)V"
 
+/** True when [IOS_BARS_CALL] is already installed in this method (shared by Translational chat bars and Liquid glass). */
+internal fun Method.iosBarsHooked(): Boolean = implementation?.instructions?.any {
+    (it as? ReferenceInstruction)?.reference?.toString() == IOS_BARS_CALL
+} == true
+
 /** First thing, the extension gets the fragment and its view. Messenger's own setup then runs as it did. */
 internal fun MutableMethod.injectIosBars() {
     validateChatJump()
+    if (iosBarsHooked()) return
     addInstructions(0, "invoke-static/range {p0 .. p1}, $IOS_BARS_CALL")
 }

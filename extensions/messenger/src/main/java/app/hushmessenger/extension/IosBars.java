@@ -131,7 +131,9 @@ public final class IosBars {
     static void look(View chat, boolean now) {
         try {
             if (chat == null) return;
-            if (!blurs.getAsBoolean() || !Settings.wouldUse(KEY)) {
+            boolean useIos = Settings.wouldUse(KEY);
+            boolean useGlass = LiquidGlass.wanted();
+            if (!blurs.getAsBoolean() || (!useIos && !useGlass)) {
                 restore(chat);
                 return;
             }
@@ -149,7 +151,10 @@ public final class IosBars {
             }
             View above = bars.growsUp() ? stripAbove(chat, bars.top) : null;
             View below = bars.growsDown() ? stripBelow(bars.bottom) : null;
-            if (install(chat, bars, above, below)) Settings.enabled(KEY);
+            if (install(chat, bars, above, below)) {
+                if (useIos) Settings.enabled(KEY);
+                if (useGlass) Settings.enabled(LiquidGlass.KEY);
+            }
         } catch (Throwable error) {
             Settings.hookFailedPrivately(KEY, "Can't look over the chat's bars", error);
         }
@@ -178,8 +183,8 @@ public final class IosBars {
         Install had = installs.get(chat);
         if (had == null || had.broken) return;
         try {
-            frost(had.top, had.list);
-            frost(had.bottom, had.list);
+            frost(had.top, had.list, true);
+            frost(had.bottom, had.list, false);
             frostStrip(had.strip, had.band, false, had.top, had.list);
             frostStrip(had.below, had.bandBelow, true, had.bottom, had.list);
             ride(had);
@@ -455,8 +460,8 @@ public final class IosBars {
         if (had != null) restore(chat);
         Install install = new Install(bars, strip, below);
         installs.put(chat, install);
-        frost(bars.top, bars.list);
-        frost(bars.bottom, bars.list);
+        frost(bars.top, bars.list, true);
+        frost(bars.bottom, bars.list, false);
         frostStrip(install.strip, install.band, false, bars.top, bars.list);
         frostStrip(install.below, install.bandBelow, true, bars.bottom, bars.list);
         // Both bars draw over the messages that now run under them, and neither takes a shadow for being raised.
@@ -476,13 +481,36 @@ public final class IosBars {
     }
 
     /**
-     * [bar] draws the messages behind it blurred, with a see-through copy of its own colour over the blur. A bar that's
-     * already frosted is left as it is, so this is also how a bar Litho gave its colour back to gets its blur again.
+     * [bar] draws the messages behind it blurred, with a see-through copy of its own colour over the blur (or a
+     * Liquid glass capsule/bar when Liquid glass is on). A bar that already has the active surface is left alone.
      */
-    private static void frost(View bar, View list) {
+    private static void frost(View bar, View list, boolean top) {
         // The blur's render node needs Android 12; blurs says the same, but a test can swap blurs out.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || bar == null || bar.getBackground() instanceof Frost) return;
-        Drawable own = bar.getBackground();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || bar == null) return;
+        Drawable current = bar.getBackground();
+        if (LiquidGlass.wanted()) {
+            Drawable own = current instanceof LiquidGlass.GlassSurface ? ((LiquidGlass.GlassSurface) current).own
+                : current instanceof Frost ? ((Frost) current).own : current;
+            float density = bar.getResources().getDisplayMetrics().density;
+            if (top) {
+                if (current instanceof LiquidGlass.GlassSurface
+                    && ((LiquidGlass.GlassSurface) current).matches(MaterialYouTheme.chatIsLight(), LiquidGlass.spec(), 0f)) return;
+                bar.setBackground(LiquidGlass.chatBarGlass(bar, list, own, 0f, false, false, true, 0, 0));
+            } else {
+                int[] insets = LiquidGlass.capsuleInsets(bar, density);
+                int insetX = insets[0], insetY = insets[1];
+                boolean capsule = insetX > 0 || insetY > 0;
+                float corner = capsule
+                    ? Math.min(24f * density, Math.max(0f, (bar.getHeight() - insetY * 2f) / 2f))
+                    : 0f;
+                if (current instanceof LiquidGlass.GlassSurface
+                    && ((LiquidGlass.GlassSurface) current).matches(MaterialYouTheme.chatIsLight(), LiquidGlass.spec(), corner)) return;
+                bar.setBackground(LiquidGlass.chatBarGlass(bar, list, own, corner, capsule, !capsule, false, insetX, insetY));
+            }
+            return;
+        }
+        if (current instanceof Frost) return;
+        Drawable own = current instanceof LiquidGlass.GlassSurface ? ((LiquidGlass.GlassSurface) current).own : current;
         Drawable backdrop = new Backdrop(list, bar, bar.getResources().getDisplayMetrics().density * RADIUS_DP, solid(own));
         bar.setBackground(new Frost(backdrop, own, faded(own, bar)));
     }
@@ -495,10 +523,13 @@ public final class IosBars {
      */
     private static void frostStrip(View strip, int band, boolean low, View bar, View list) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || strip == null || bar == null) return;
-        Drawable barOwn = bar.getBackground() instanceof Frost ? ((Frost) bar.getBackground()).own : bar.getBackground();
+        Drawable barBg = bar.getBackground();
+        Drawable barOwn = barBg instanceof LiquidGlass.GlassSurface ? ((LiquidGlass.GlassSurface) barBg).own
+            : barBg instanceof Frost ? ((Frost) barBg).own : barBg;
         Drawable now = strip.getBackground();
         if (now instanceof StripFrost && ((StripFrost) now).from == barOwn) return;
-        Drawable own = now instanceof Frost ? ((Frost) now).own : now;
+        Drawable own = now instanceof Frost ? ((Frost) now).own
+            : now instanceof LiquidGlass.GlassSurface ? ((LiquidGlass.GlassSurface) now).own : now;
         Integer fallback = solid(barOwn) != null ? solid(barOwn) : solid(own);
         Drawable backdrop = new Backdrop(list, strip, strip.getResources().getDisplayMetrics().density * RADIUS_DP, fallback);
         strip.setBackground(new StripFrost(backdrop, own, faded(barOwn != null ? barOwn : own, strip), barOwn, band, low, bar));
@@ -697,6 +728,7 @@ public final class IosBars {
         if (bar == null) return;
         Drawable now = bar.getBackground();
         if (now instanceof Frost) bar.setBackground(((Frost) now).own);
+        else if (now instanceof LiquidGlass.GlassSurface) bar.setBackground(((LiquidGlass.GlassSurface) now).own);
         bar.setOutlineProvider(outline);
         if (z != null) bar.setZ(z);
     }

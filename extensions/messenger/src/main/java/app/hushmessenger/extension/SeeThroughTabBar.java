@@ -22,8 +22,13 @@ public final class SeeThroughTabBar {
     /** One of the pill's colors, as Messenger read it back to paint it. */
     public static int color(int color) {
         try {
-            if (!Settings.enabled(KEY)) return color;
-            return withAlpha(color, keeps(picked()));
+            if (Settings.enabled(KEY)) {
+                int keep = keeps(picked());
+                if (LiquidGlass.wanted()) keep = Math.min(keep, 50);
+                return withAlpha(color, keep);
+            }
+            if (LiquidGlass.active()) return LiquidGlass.pillPaintColor(color);
+            return color;
         } catch (RuntimeException | LinkageError error) {
             Settings.hookFailed(KEY, "Can't make the tab bar see-through", error);
             return color;

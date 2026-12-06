@@ -276,6 +276,7 @@ public class CompatReport {
         PATCHES.put("Block screenshots in chats", List.of("secure_chat"));
         PATCHES.put("Invisible buttons", List.of("invisible_buttons"));
         PATCHES.put("Translucent chat bars", List.of("ios_bars"));
+        PATCHES.put("Liquid glass", List.of("ios_bars", "floating_pill", "menu_blur"));
         PATCHES.put("Screen refresh rate", List.of("refresh_rate"));
         PATCHES.put("Smaller stories row", List.of("story_row_size"));
         PATCHES.put("Appear offline", List.of("appear_offline", "availability_setting"));
