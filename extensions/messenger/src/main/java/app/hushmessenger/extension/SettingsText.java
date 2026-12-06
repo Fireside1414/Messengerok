@@ -428,6 +428,11 @@ final class SettingsText {
         ENGLISH.put("see_through_tab_bar_clear", "Most see-through");
         ENGLISH.put("see_through_tab_bar_picked", "%1$s shows once Messenger restarts");
         ENGLISH.put("see_through_tab_bar_help", "Frosted lets the least of your chats through and Most see-through the most.");
+        ENGLISH.put("liquid_glass_frosted", "Frosted");
+        ENGLISH.put("liquid_glass_balanced", "Balanced");
+        ENGLISH.put("liquid_glass_clear", "Clear");
+        ENGLISH.put("liquid_glass_picked", "Liquid glass style set to %1$s");
+        ENGLISH.put("liquid_glass_help", "Frosted blurs the most, Clear lets the most through, and Balanced sits in between.");
         ENGLISH.put("story_row_size_picked", "The stories row shows at %1$s");
         ENGLISH.put("story_row_size_help", "%1$s is closest to Messenger's own size and %2$s is the smallest.");
         ENGLISH.put("thin_story_rings_picked", "Story rings show at %1$s");

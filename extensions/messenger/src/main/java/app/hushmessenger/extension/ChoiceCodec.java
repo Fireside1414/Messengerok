@@ -75,6 +75,7 @@ final class ChoiceCodec {
         text(InvisibleButtons.HIDDEN, InvisibleButtons.KEY),
         text(InvisibleButtons.LEVELS, InvisibleButtons.KEY),
         text(SeeThroughTabBar.LEVEL, SeeThroughTabBar.KEY),
+        text(LiquidGlass.STYLE, LiquidGlass.KEY),
         text(StoryRowSize.LEVEL, StoryRowSize.KEY),
         text(Settings.THIN_RING_LEVEL, Settings.THIN_STORY_RINGS),
         text(TabIcons.SIZE, TabIcons.KEY),
@@ -240,6 +241,8 @@ final class ChoiceCodec {
                 if (HiddenWords.WORDS.equals(spec.key)) return cut(text, HiddenWords.MAX_LENGTH);
                 if (MaterialYouTheme.STYLE_KEY.equals(spec.key))
                     return Arrays.asList(TonePalette.STYLES).contains(text) ? text : null;
+                if (LiquidGlass.STYLE.equals(spec.key))
+                    return Arrays.asList(LiquidGlass.STYLES).contains(text) ? text : null;
                 if (ThemeFile.KEY.equals(spec.key)) {
                     try { return ThemeFile.parse(text).encode(); }
                     catch (IllegalArgumentException damaged) { return null; }
